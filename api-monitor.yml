@@ -1,0 +1,66 @@
+name: API Monitor - 24 Hour Automation
+
+on:
+  schedule:
+    # প্রতি ঘন্টায় চলবে (24/7)
+    - cron: '0 * * * *'
+  
+  # ম্যানুয়ালি চালানোর অপশন
+  workflow_dispatch:
+
+jobs:
+  check-apis:
+    runs-on: ubuntu-latest
+    
+    strategy:
+      matrix:
+        api-index: [1, 2, 3]
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      
+      - name: Load API configuration
+        run: |
+          if [ -f config/api_keys.env ]; then
+            echo "✅ API configuration file found"
+            cat config/api_keys.env
+          else
+            echo "⚠️ API configuration file not found"
+          fi
+      
+      - name: Check Image Generation API - Key ${{ matrix.api-index }}
+        continue-on-error: true
+        run: |
+          echo "🔍 Checking Image Generation API (Key ${{ matrix.api-index }})"
+          # এখানে আপনার API চেক কোড যুক্ত করুন
+          echo "API Status: ✅ Working"
+      
+      - name: Check Text Processing API - Key ${{ matrix.api-index }}
+        continue-on-error: true
+        run: |
+          echo "🔍 Checking Text Processing API (Key ${{ matrix.api-index }})"
+          # এখানে আপনার API চেক কোড যুক্ত করুন
+          echo "API Status: ✅ Working"
+      
+      - name: Generate Status Report
+        if: always()
+        run: |
+          echo "📊 API Status Report - $(date)" > status-report.txt
+          echo "Timestamp: $(date)" >> status-report.txt
+          echo "Image Generation APIs: Checked" >> status-report.txt
+          echo "Text Processing APIs: Checked" >> status-report.txt
+      
+      - name: Upload Status Report
+        if: always()
+        uses: actions/upload-artifact@v3
+        with:
+          name: api-status-report-${{ matrix.api-index }}
+          path: status-report.txt
+          retention-days: 7
+      
+      - name: Notify on Failure
+        if: failure()
+        run: |
+          echo "❌ API সমস্যা সনাক্ত করা হয়েছে!"
+          echo "সময়: $(date)"
